@@ -157,7 +157,8 @@ _SEARCH_FIELD_COLUMNS = {
     "title": ("title",),
 }
 
-_SEARCH_TOKEN_RE = re.compile(r'(?:(\w+):)?("([^"]*)"|\S+)')
+# A leading "-" on a field term negates it: -source:cron hides cron sessions.
+_SEARCH_TOKEN_RE = re.compile(r'(?:(-)?(\w+):)?("([^"]*)"|\S+)')
 
 _SEARCH_AMOUNT_RE = re.compile(r"(>=|<=|>|<)?(\d+(?:\.\d+)?)([km]?)")
 
@@ -175,16 +176,20 @@ def _parse_session_query(raw: str) -> Tuple[str, List[Tuple[str, Any]]]:
 
     Unknown fields fall back to plain text, so a Windows path like C:\\work
     or a casual "note: fix" search never errors or silently matches nothing.
+    A leading "-" on a known field negates the predicate (-source:cron); the
+    negated key is returned as "-<key>".
     """
     free: List[str] = []
     terms: List[Tuple[str, Any]] = []
     for match in _SEARCH_TOKEN_RE.finditer(str(raw or "")):
-        field = (match.group(1) or "").lower()
-        value = match.group(3) if match.group(3) is not None else (match.group(2) or "")
+        negate = bool(match.group(1))
+        field = (match.group(2) or "").lower()
+        value = match.group(4) if match.group(4) is not None else (match.group(3) or "")
         key = _SEARCH_FIELDS.get(field) if field else None
         if key is None:
-            free.append(value if field == "" and match.group(3) is not None else match.group(0))
+            free.append(value if field == "" and match.group(4) is not None else match.group(0))
             continue
+        start = len(terms)
         if key in ("tokens", "cost"):
             amount = _search_amount(value)
             if amount is None:
@@ -203,11 +208,18 @@ def _parse_session_query(raw: str) -> Tuple[str, List[Tuple[str, Any]]]:
             cleaned = value.strip().lower()
             if cleaned:
                 terms.append((key, cleaned))
+        if negate and len(terms) > start:
+            key, parsed = terms[-1]
+            terms[-1] = ("-" + key, parsed)
     return " ".join(part for part in free if part).strip(), terms
 
 
 def _session_matches_terms(material: Mapping[str, Any], terms: List[Tuple[str, Any]]) -> bool:
     for key, value in terms:
+        if key.startswith("-"):
+            if _session_matches_terms(material, [(key[1:], value)]):
+                return False
+            continue
         if key == "failed":
             if bool(material.get("failure_count")) != value:
                 return False

@@ -2116,7 +2116,7 @@ function SessionsView({ ctx, period, narrow, drill }) {
               value: search,
               onChange: event => setSearch(event.target.value),
               placeholder: 'Search sessions and messages… try model:opus failed:yes',
-              title: 'Free text, or filters: model: project: source: branch: provider: profile: id: title: failed:yes|no tokens:>500k cost:>1 — quote values with spaces',
+              title: 'Free text, or filters: model: project: source: branch: provider: profile: id: title: failed:yes|no tokens:>500k cost:>1 — prefix - to exclude (-source:cron), quote values with spaces',
               'aria-label': 'Search sessions'
             })
           }),
