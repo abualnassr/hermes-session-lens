@@ -1863,6 +1863,17 @@ process.stdout.write(JSON.stringify(out))
         self.assertEqual(self._search_total("plugin model:model-a"), 1)
         self.assertEqual(self._search_total("plugin model:model-z"), 0)
 
+    def test_query_syntax_negated_field_excludes_sessions(self):
+        self.assertEqual(self._search_total("-source:desktop"), 0)
+        self.assertEqual(self._search_total("-source:cron"), 1)
+        self.assertEqual(self._search_total("-model:model-z project:demo"), 1)
+        self.assertEqual(self._search_total("-failed:yes"), 0)
+        self.assertEqual(self._search_total("-tokens:>2k"), 1)
+        free_text, terms = api._parse_session_query("-source:cron -note fix -failed:maybe")
+        self.assertEqual(terms, [("-source", "cron")])
+        self.assertIn("-note", free_text)
+        self.assertIn("-failed:maybe", free_text)
+
     def test_query_syntax_unknown_fields_stay_free_text(self):
         # A Windows path's drive letter must not be swallowed as a field.
         self.assertEqual(self._search_total("C:\\work"), 1)

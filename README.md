@@ -43,7 +43,7 @@ Every view honours the same period selector (7/30/90 days, all time, or a custom
 
 ![Sessions tab: failure-first list with a query, and a session's accounting provenance](docs/screenshots/sessions.png)
 
-Every recorded session, sorted failures-first by default. The search box takes free text or filters — `model:opus project:deepcore failed:yes tokens:>500k cost:>1` — and full-text search returns the matching snippets. A session opens beside the list with its cost provenance (recorded actual or estimated cost, or an explicit **Included** / **Unpriced** state — never a false `$0`), token mix per model and auxiliary task, every tool call, every confirmed failure with a bounded, secret-redacted result snippet, the files it touched, and the sessions it delegated to.
+Every recorded session, sorted failures-first by default. The search box takes free text or filters — `model:opus project:deepcore failed:yes tokens:>500k cost:>1`; a leading `-` excludes, so `-source:cron` hides scheduled runs — and full-text search returns the matching snippets. A session opens beside the list with its cost provenance (recorded actual or estimated cost, or an explicit **Included** / **Unpriced** state — never a false `$0`), token mix per model and auxiliary task, every tool call, every confirmed failure with a bounded, secret-redacted result snippet, the files it touched, and the sessions it delegated to.
 
 ![Session trace: chronological user, assistant, reasoning, tool-call, and tool-result rows](docs/screenshots/session-trace.png)
 
